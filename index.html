@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLAN DE VUELO OPERACIONAL VFR</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #3b82f6;
+            --bg: #f1f5f9;
+            --border: #cbd5e1;
+            --text: #0f172a;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 15px; font-size: 13px; }
+        .container { max-width: 1450px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        
+        /* Barra de herramientas */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid var(--primary); flex-wrap: wrap; gap: 10px; }
+        .toolbar h1 { margin: 0; font-size: 20px; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        button { background: var(--primary); color: white; border: none; padding: 8px 13px; border-radius: 5px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 12px; }
+        button:hover { background: var(--secondary); }
+        button.btn-add { background: #15803d; }
+        button.btn-add:hover { background: #16a34a; }
+        button.btn-save { background: #0284c7; }
+        button.btn-save:hover { background: #0369a1; }
+        button.btn-load { background: #4f46e5; }
+        button.btn-load:hover { background: #4338ca; }
+        button.btn-clear { background: #64748b; }
+        button.btn-clear:hover { background: #475569; }
+        button.btn-del { background: #dc2626; padding: 4px 8px; font-size: 11px; }
+        button.btn-del:hover { background: #ef4444; }
+
+        /* Secciones de cabecera */
+        .grid-header { display: grid; grid-template-columns: 2fr 1.5fr; gap: 20px; margin-bottom: 20px; }
+        .card { border: 1px solid var(--border); border-radius: 6px; padding: 12px; background: #f8fafc; }
+        .card h3 { margin: 0 0 10px 0; font-size: 13px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 4px; text-transform: uppercase; }
+        .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .fuel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .field { display: flex; flex-direction: column; }
+        .field label { font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 2px; }
+        .field input { padding: 5px; border: 1px solid #94a3b8; border-radius: 4px; font-size: 12px; font-weight: 600; width: 100%; }
+        .field input:read-only { background: #e2e8f0; color: #1e293b; border-color: #cbd5e1; }
+        .highlight-fuel { background: #dbeafe !important; color: #1e3a8a !important; border-color: #3b82f6 !important; font-size: 13px !important; }
+
+        /* Tabla de navegación en pantalla */
+        .table-wrapper { overflow-x: auto; margin-bottom: 20px; }
+        table#navTable { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; table-layout: auto; }
+        #navTable th { background: var(--primary); color: white; padding: 6px 3px; font-size: 11px; border: 1px solid #1e40af; white-space: nowrap; }
+        #navTable th.sub-th { background: #2563eb; font-size: 10px; }
+        #navTable td { border: 1px solid var(--border); padding: 3px 2px; }
+        #navTable td input { width: 100%; min-width: 38px; border: 1px solid transparent; text-align: center; padding: 3px 1px; font-size: 12px; background: transparent; font-weight: 600; }
+        #navTable td input:focus { border-color: var(--secondary); background: #eff6ff; outline: none; border-radius: 3px; }
+        #navTable td input.txt-left { text-align: left; padding-left: 4px; min-width: 110px; }
+        .calc-cell { background: #f1f5f9; font-weight: 600; color: #334155; padding: 3px 4px !important; white-space: nowrap; }
+        .ata-readonly { background: #f8fafc; color: #94a3b8; }
+        tr.totals-row td { background: #e2e8f0; font-weight: 700; font-size: 13px; color: var(--primary); border-top: 2px solid var(--primary); padding: 6px 4px; }
+
+        /* Notas y tiempos reales */
+        .notes-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+        textarea { width: 100%; height: 70px; border: 1px solid #94a3b8; border-radius: 4px; padding: 8px; resize: vertical; font-size: 12px; }
+
+        /* =========================================================
+           PLANTILLA OFICIAL FA4 (SOLO VISIBLE AL IMPRIMIR / PDF)
+           ========================================================= */
+        #print-fa4 { display: none; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 7mm; }
+            body { background: #fff; margin: 0; padding: 0; color: #000; font-family: Arial, Helvetica, sans-serif; }
+            .container { display: none !important; }
+            #print-fa4 { display: block !important; width: 100%; }
+
+            .fa4-title { text-align: center; font-size: 20px; font-weight: bold; margin: 0 0 8px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+            .fa4-table { width: 100%; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; font-size: 13.5px; margin-bottom: -2px; }
+            .fa4-table th, .fa4-table td { border: 1px solid #000; text-align: center; vertical-align: middle; padding: 3px 2px; overflow: hidden; }
+            .fa4-lbl { font-weight: bold; font-style: italic; font-size: 12.5px; background-color: #f8fafc !important; -webkit-print-color-adjust: exact; height: 26px; }
+            .fa4-val { font-weight: bold; font-size: 16px; height: 34px; }
+            .fa4-notes { height: 92px; text-align: left !important; vertical-align: top !important; padding: 7px 8px !important; font-size: 13.5px; line-height: 1.3; white-space: pre-wrap; }
+
+            /* Cabecera tabla navegación FA4 */
+            .fa4-nav-head th { font-weight: bold; font-style: italic; font-size: 11.5px; background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; height: 23px; padding: 2px; }
+            
+            /* Subfilas fijas de 23px (cada tramo son 2 subfilas = 46px) */
+            .fa4-subrow td { height: 23px; padding: 0 2px; font-size: 14px; font-weight: 600; }
+            .fa4-pt-cell { font-weight: bold; font-size: 13.5px; background: #fff; }
+            .fa4-no-top { border-top: none !important; }
+            .fa4-no-bot { border-bottom: none !important; }
+
+            /* Celda diagonal Curso / Rumbo con SVG */
+            .fa4-diag-cell { position: relative; padding: 0 !important; }
+            .fa4-diag-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+            .fa4-curso { position: absolute; top: 2px; left: 4px; font-size: 13.5px; font-weight: bold; z-index: 2; }
+            .fa4-rumbo { position: absolute; bottom: 2px; right: 4px; font-size: 13.5px; font-weight: bold; z-index: 2; }
+
+            .fa4-tot-row td { border-top: 2px solid #000; font-weight: bold; font-size: 15px; height: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="toolbar">
+        <h1>PLAN DE VUELO OPERACIONAL VFR</h1>
+        <div class="btn-group">
+            <button class="btn-add" onclick="addRow()">+ Añadir Tramo</button>
+            <button class="btn-save" onclick="exportPlanJSON()">💾 Guardar Plan</button>
+            <button class="btn-load" onclick="document.getElementById('fileInput').click()">📂 Importar Plan</button>
+            <input type="file" id="fileInput" accept=".json" style="display:none" onchange="importPlanJSON(event)">
+            <button onclick="loadSample()">Cargar Ejemplo</button>
+            <button class="btn-clear" onclick="clearAll()">Limpiar Todo</button>
+            <button onclick="prepareAndPrint()">🖨️ Imprimir / PDF</button>
+        </div>
+    </div>
+
+    <!-- CABECERA DE VUELO Y COMBUSTIBLE -->
+    <div class="grid-header">
+        <div class="card">
+            <h3>Datos del Vuelo y Aeronave</h3>
+            <div class="form-grid">
+                <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+                <div class="field"><label>Indicativo</label><input type="text" id="indicativo" placeholder="Ej. AJH91"></div>
+                <div class="field"><label>Tipo Aeronave</label><input type="text" id="tipo" placeholder="Ej. C152"></div>
+                <div class="field"><label>Matrícula</label><input type="text" id="matricula" placeholder="Ej. EC-JBG"></div>
+                <div class="field"><label>Origen (ICAO)</label><input type="text" id="origen" placeholder="Ej. LEBA"></div>
+                <div class="field"><label>Destino (ICAO)</label><input type="text" id="destino" placeholder="Ej. LEAH"></div>
+                <div class="field"><label>Alternativo</label><input type="text" id="alternativo" placeholder="Ej. LEJU"></div>
+                <div class="field"><label>Hora Despegue (T/O)</label><input type="time" id="to_time" step="1" oninput="calculateAll()" onchange="calculateAll()"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Planificación de Combustible (US GAL)</h3>
+            <div class="fuel-grid">
+                <div class="field"><label>Consumo (GAL/h)</label><input type="number" id="fuel_flow" step="0.1" oninput="calculateAll()" onchange="calculateAll()"></div>
+                <div class="field"><label>Reserva (MIN)</label><input type="number" id="reserva_min" oninput="calculateAll()" onchange="calculateAll()"></div>
+                <div class="field"><label>Contingencia (%)</label><input type="number" id="cont_pct" oninput="calculateAll()" onchange="calculateAll()"></div>
+                <div class="field"><label>Taxi (US GAL)</label><input type="number" id="taxi_gal" step="0.1" oninput="calculateAll()" onchange="calculateAll()"></div>
+                <div class="field"><label>Alternativo (US GAL)</label><input type="number" id="alt_gal" step="0.1" oninput="calculateAll()" onchange="calculateAll()"></div>
+                <div class="field"><label>Mínimo Req. (GAL)</label><input type="text" id="min_fuel" class="highlight-fuel" readonly></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA DE NAVEGACIÓN -->
+    <div class="table-wrapper">
+        <table id="navTable">
+            <thead>
+                <tr>
+                    <th rowspan="2" style="width: 30px;">ID</th>
+                    <th rowspan="2" style="width: 150px;">PUNTO NOTIFICACIÓN</th>
+                    <th rowspan="2" style="width: 55px;">(T)<br>TRACK</th>
+                    <th rowspan="2" style="width: 55px;">(T)<br>HDG</th>
+                    <th rowspan="2" style="width: 65px;">MAG VAR<br>(+E / -W)</th>
+                    <th rowspan="2" style="width: 55px;">(M)<br>TRACK</th>
+                    <th rowspan="2" style="width: 55px;">(M)<br>HDG</th>
+                    <th rowspan="2" style="width: 68px;">ALTITUD<br>(ft)</th>
+                    <th colspan="2">VIENTO</th>
+                    <th colspan="3">COMP. / DERIVA</th>
+                    <th colspan="3">VELOCIDAD (KT)</th>
+                    <th colspan="4">TIEMPO</th>
+                    <th colspan="2">DISTANCIA (NM)</th>
+                    <th colspan="2">FUEL (GAL)</th>
+                    <th rowspan="2" style="width: 32px;"></th>
+                </tr>
+                <tr>
+                    <th class="sub-th" style="width: 62px;">DIR</th>
+                    <th class="sub-th" style="width: 58px;">VEL</th>
+                    <th class="sub-th" style="width: 52px;">HW</th>
+                    <th class="sub-th" style="width: 52px;">CW</th>
+                    <th class="sub-th" style="width: 55px;">DRIFT</th>
+                    <th class="sub-th" style="width: 52px;">IAS</th>
+                    <th class="sub-th" style="width: 50px;">TAS</th>
+                    <th class="sub-th" style="width: 50px;">GS</th>
+                    <th class="sub-th" style="width: 50px;">ETE</th>
+                    <th class="sub-th" style="width: 65px;">ETA</th>
+                    <th class="sub-th" style="width: 55px;">ATA</th>
+                    <th class="sub-th" style="width: 50px;">TTLT</th>
+                    <th class="sub-th" style="width: 52px;">LEG</th>
+                    <th class="sub-th" style="width: 50px;">REM</th>
+                    <th class="sub-th" style="width: 52px;">EST</th>
+                    <th class="sub-th" style="width: 52px;">REM</th>
+                </tr>
+            </thead>
+            <tbody id="navBody"></tbody>
+            <tfoot>
+                <tr class="totals-row">
+                    <td colspan="16" style="text-align: right; padding-right: 10px;">TOTALES RUTA:</td>
+                    <td id="tot_ete">0 min</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td id="tot_dist">0 NM</td>
+                    <td>0</td>
+                    <td id="tot_fuel">0.0 GAL</td>
+                    <td>-</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="notes-grid">
+        <div class="card">
+            <h3>Tripulación y ocaso</h3>
+            <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="field"><label>Tripulación / PIC</label><input type="text" id="pic" placeholder="Nombre piloto..."></div>
+                <div class="field"><label>Ocaso</label><input type="time" id="ocaso"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Notas (Meteorología, Autorizaciones, Frecuencias, Incidentes...)</h3>
+            <textarea id="notas" placeholder="Escriba aquí las frecuencias ATC, QNH, viento en superficie o autorizaciones..."></textarea>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     CONTENEDOR EXCLUSIVO DE IMPRESIÓN (FORMATO OFICIAL FA4)
+     ========================================================= -->
+<div id="print-fa4">
+    <div class="fa4-title">FA4 - PLAN DE VUELO OPERACIONAL</div>
+    
+    <table class="fa4-table">
+        <colgroup>
+            <col style="width: 15%;">
+            <col style="width: 15%;">
+            <col style="width: 12%;">
+            <col style="width: 14%;">
+            <col style="width: 14%;">
+            <col style="width: 15%;">
+            <col style="width: 15%;">
+        </colgroup>
+        <tr>
+            <td class="fa4-lbl">FECHA</td>
+            <td class="fa4-lbl">INDICATIVO</td>
+            <td class="fa4-lbl">TIPO</td>
+            <td class="fa4-lbl">MATRICULA</td>
+            <td class="fa4-lbl">ORIGEN</td>
+            <td class="fa4-lbl">DESTINO</td>
+            <td class="fa4-lbl">ALTERNATIVOS</td>
+        </tr>
+        <tr>
+            <td class="fa4-val" id="p_fecha"></td>
+            <td class="fa4-val" id="p_indicativo"></td>
+            <td class="fa4-val" id="p_tipo"></td>
+            <td class="fa4-val" id="p_matricula"></td>
+            <td class="fa4-val" id="p_origen"></td>
+            <td class="fa4-val" id="p_destino"></td>
+            <td class="fa4-val" id="p_alternativo"></td>
+        </tr>
+        <tr>
+            <td colspan="4" class="fa4-lbl">TRIPULACIÓN</td>
+            <td class="fa4-lbl">ARRANQUE</td>
+            <td class="fa4-lbl">PARADA</td>
+            <td class="fa4-lbl">OCASO</td>
+        </tr>
+        <tr>
+            <td colspan="4" class="fa4-val" id="p_pic"></td>
+            <td class="fa4-val"></td>
+            <td class="fa4-val"></td>
+            <td class="fa4-val" id="p_ocaso"></td>
+        </tr>
+        <tr>
+            <td colspan="7" class="fa4-lbl">NOTAS (Meteorología, autorizaciones, incidentes, etc...)</td>
+        </tr>
+        <tr>
+            <td colspan="7" class="fa4-notes" id="p_notas"></td>
+        </tr>
+    </table>
+
+    <table class="fa4-table" style="margin-top: 6px;">
+        <colgroup>
+            <col style="width: 18%;"> <!-- Puntos de notificación -->
+            <col style="width: 11%;"> <!-- Curso / Rumbo -->
+            <col style="width: 8.5%;"> <!-- Altitud -->
+            <col style="width: 6.5%;"> <!-- IAS -->
+            <col style="width: 6.5%;"> <!-- TAS -->
+            <col style="width: 6.5%;"> <!-- GS -->
+            <col style="width: 6.5%;"> <!-- ETE -->
+            <col style="width: 8.5%;"> <!-- ETA / ATA -->
+            <col style="width: 6.5%;"> <!-- Dist Total -->
+            <col style="width: 6.5%;"> <!-- Dist Queda -->
+            <col style="width: 7.5%;"> <!-- Fuel Est -->
+            <col style="width: 7.5%;"> <!-- Fuel Rem -->
+        </colgroup>
+        <thead class="fa4-nav-head">
+            <tr>
+                <th colspan="2" style="background: #fff !important;"></th>
+                <th colspan="6">TOTALES</th>
+                <th colspan="4" style="background: #fff !important;"></th>
+            </tr>
+            <tr>
+                <th rowspan="2">PUNTOS DE<br>NOTIFICACION</th>
+                <th rowspan="2" style="position: relative; padding: 0;">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute; top:0; left:0; width:100%; height:100%;">
+                        <line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+                    </svg>
+                    <span style="position:absolute; top:3px; left:4px; font-size:10.5px;">CURSO</span>
+                    <span style="position:absolute; bottom:3px; right:4px; font-size:10.5px;">RUMBO</span>
+                </th>
+                <th rowspan="2">ALTITUD</th>
+                <th colspan="3">VELOCIDAD</th>
+                <th colspan="2">TIEMPO</th>
+                <th colspan="2">DISTANCIA</th>
+                <th colspan="2">FUEL</th>
+            </tr>
+            <tr>
+                <th>IAS</th>
+                <th>TAS</th>
+                <th>GS</th>
+                <th>ETE</th>
+                <th style="padding:0;">
+                    <div style="border-bottom: 1px solid #000; padding: 1px;">ETA</div>
+                    <div style="padding: 1px;">ATA</div>
+                </th>
+                <th>TOTAL</th>
+                <th>QUEDA</th>
+                <th>EST.</th>
+                <th>REM.</th>
+            </tr>
+        </thead>
+        <tbody id="p_navBody"></tbody>
+        <tfoot>
+            <tr class="fa4-tot-row">
+                <td colspan="6" style="border-left: none; border-bottom: none;"></td>
+                <td id="p_tot_ete"></td>
+                <td style="border-bottom: none;"></td>
+                <td id="p_tot_dist"></td>
+                <td style="border-bottom: none;"></td>
+                <td id="p_tot_fuel"></td>
+                <td style="border-right: none; border-bottom: none;"></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<script>
+    const sampleData = {
+        fecha: "2026-10-18", indicativo: "AJH91", tipo: "C152", matricula: "EC-JBG",
+        origen: "LEBA", destino: "LEAH", alternativo: "LEJU", to_time: "14:00:00",
+        fuel_flow: 5.5, reserva_min: 45, cont_pct: 5, taxi_gal: 3, alt_gal: 4,
+        pic: "", ocaso: "",
+        notas: "Viento ligero del SW (220° / 10-12 kt) para demostración de cálculo de deriva y componente.",
+        legs: [
+            { pos: "LEBA (S1)",   t_track: 165, mag_var: -1, alt: 2500, w_dir: 220, w_spd: 10, ias: 70, dist: 5 },
+            { pos: "LEBA (S2)",   t_track: 138, mag_var: -1, alt: 2500, w_dir: 220, w_spd: 10, ias: 85, dist: 9 },
+            { pos: "SANTAELLA",   t_track: 233, mag_var: -1, alt: 4500, w_dir: 230, w_spd: 12, ias: 70, dist: 9 },
+            { pos: "ECIJA",       t_track: 264, mag_var: -1, alt: 4500, w_dir: 230, w_spd: 12, ias: 85, dist: 11 },
+            { pos: "LA LUISIANA", t_track: 264, mag_var: -1, alt: 4500, w_dir: 230, w_spd: 12, ias: 85, dist: 8 },
+            { pos: "CRUCE A4",    t_track: 259, mag_var: -1, alt: 4500, w_dir: 230, w_spd: 12, ias: 85, dist: 6 },
+            { pos: "LEAH",        t_track: 237, mag_var: -1, alt: 140,  w_dir: 220, w_spd: 10, ias: 85, dist: 20 }
+        ]
+    };
+
+    function addRow(data = {}) {
+        const tbody = document.getElementById("navBody");
+        const rowCount = tbody.rows.length + 1;
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td class="calc-cell row-id">${rowCount}</td>
+            <td><input type="text" class="txt-left pos" value="${data.pos || ''}" placeholder="Punto..."></td>
+            <td><input type="number" class="t_track" value="${data.t_track ?? ''}" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td class="calc-cell t_hdg">000</td>
+            <td><input type="number" class="mag_var" value="${data.mag_var ?? 0}" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td class="calc-cell m_track">000</td>
+            <td class="calc-cell m_hdg">000</td>
+            <td><input type="number" class="alt" value="${data.alt ?? 2500}" step="100" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td><input type="number" class="w_dir" value="${data.w_dir ?? 0}" min="0" max="360" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td><input type="number" class="w_spd" value="${data.w_spd ?? 0}" min="0" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td class="calc-cell hw">0</td>
+            <td class="calc-cell cw">0</td>
+            <td class="calc-cell drift">0°</td>
+            <td><input type="number" class="ias" value="${data.ias ?? 85}" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td class="calc-cell tas">0</td>
+            <td class="calc-cell gs">0</td>
+            <td class="calc-cell ete">0</td>
+            <td class="calc-cell eta"></td>
+            <td class="calc-cell ata-readonly"></td>
+            <td class="calc-cell ttlt">0</td>
+            <td><input type="number" class="dist" value="${data.dist ?? 0}" step="0.5" oninput="calculateAll()" onchange="calculateAll()"></td>
+            <td class="calc-cell rem_dist">0</td>
+            <td class="calc-cell est_fuel">0.0</td>
+            <td class="calc-cell rem_fuel">0.0</td>
+            <td><button class="btn-del" onclick="deleteRow(this)" title="Eliminar tramo">X</button></td>
+        `;
+        tbody.appendChild(tr);
+        calculateAll();
+    }
+
+    function deleteRow(btn) {
+        btn.closest("tr").remove();
+        updateRowIDs();
+        calculateAll();
+    }
+
+    function updateRowIDs() {
+        document.querySelectorAll("#navBody tr").forEach((r, idx) => {
+            r.querySelector(".row-id").textContent = idx + 1;
+        });
+    }
+
+    function normalizeAngle(angle) {
+        let a = Math.round(angle) % 360;
+        if (a < 0) a += 360;
+        return a === 0 ? 360 : a;
+    }
+
+    function addSecondsToTime(timeStr, secondsToAdd) {
+        if (!timeStr || !timeStr.includes(":")) return "";
+        const parts = timeStr.trim().split(":");
+        const h = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10);
+        const s = parts.length > 2 ? parseInt(parts[2], 10) : 0;
+
+        if (isNaN(h) || isNaN(m) || isNaN(s)) return "";
+
+        let totalSec = (h * 3600) + (m * 60) + s + Math.round(secondsToAdd);
+        totalSec = ((totalSec % 86400) + 86400) % 86400;
+
+        const outH = Math.floor(totalSec / 3600);
+        const outM = Math.floor((totalSec % 3600) / 60);
+        const outS = totalSec % 60;
+
+        const hh = String(outH).padStart(2, '0');
+        const mm = String(outM).padStart(2, '0');
+        const ss = String(outS).padStart(2, '0');
+
+        return parts.length > 2 ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
+    }
+
+    function calculateAll() {
+        const rows = document.querySelectorAll("#navBody tr");
+        const fuelFlow = parseFloat(document.getElementById("fuel_flow").value) || 0;
+        const reservaMin = parseFloat(document.getElementById("reserva_min").value) || 0;
+        const contPct = parseFloat(document.getElementById("cont_pct").value) || 0;
+        const taxiGal = parseFloat(document.getElementById("taxi_gal").value) || 0;
+        const altGal = parseFloat(document.getElementById("alt_gal").value) || 0;
+        const toTime = document.getElementById("to_time").value.trim();
+        const hasTakeoffTime = toTime.length > 0;
+
+        let totalDist = 0;
+        rows.forEach(r => totalDist += parseFloat(r.querySelector(".dist").value) || 0);
+
+        let exactCumulativeMin = 0;
+        let totalTripFuel = 0;
+        let remainingDist = totalDist;
+
+        const legResults = [];
+        rows.forEach(r => {
+            const tTrack = parseFloat(r.querySelector(".t_track").value) || 0;
+            const magVar = parseFloat(r.querySelector(".mag_var").value) || 0;
+            const alt = parseFloat(r.querySelector(".alt").value) || 0;
+            const wDir = parseFloat(r.querySelector(".w_dir").value) || 0;
+            const wSpd = parseFloat(r.querySelector(".w_spd").value) || 0;
+            const ias = parseFloat(r.querySelector(".ias").value) || 0;
+            const dist = parseFloat(r.querySelector(".dist").value) || 0;
+
+            const tasExact = ias * (1 + (alt / 1000) * 0.02);
+
+            const radDiff = (wDir - tTrack) * (Math.PI / 180);
+            const hw = wSpd * Math.cos(radDiff);
+            const cw = -wSpd * Math.sin(radDiff);
+            
+            let wca = 0;
+            let drift = 0;
+            if (tasExact > 0 && wSpd > 0) {
+                const sinAngle = Math.max(-1, Math.min(1, (wSpd * Math.sin(radDiff)) / tasExact));
+                wca = Math.asin(sinAngle) * (180 / Math.PI);
+                drift = -wca;
+            }
+
+            const tHdg = normalizeAngle(tTrack + wca);
+            const mTrack = normalizeAngle(tTrack - magVar);
+            const mHdg = normalizeAngle(tHdg - magVar);
+            const gsExact = Math.max(1, (tasExact * Math.cos(wca * Math.PI / 180)) - hw);
+
+            const eteExactMin = dist > 0 ? (dist / gsExact) * 60 : 0;
+            exactCumulativeMin += eteExactMin;
+
+            const etaStr = hasTakeoffTime ? addSecondsToTime(toTime, exactCumulativeMin * 60) : "";
+            const estFuel = (eteExactMin / 60) * fuelFlow;
+            
+            totalTripFuel += estFuel;
+            remainingDist = Math.max(0, remainingDist - dist);
+
+            legResults.push({
+                r,
+                pos: r.querySelector(".pos").value,
+                alt: Math.round(alt),
+                ias: Math.round(ias),
+                dist: Math.round(dist),
+                tHdg, mTrack, mHdg, hw, cw, drift,
+                tasRounded: Math.round(tasExact),
+                gsRounded: Math.round(gsExact),
+                eteRounded: Math.round(eteExactMin),
+                ttltRounded: Math.round(exactCumulativeMin),
+                etaStr,
+                remainingDist: Math.round(remainingDist),
+                estFuel
+            });
+        });
+
+        const resFuel = (reservaMin / 60) * fuelFlow;
+        const baseFuel = taxiGal + altGal + totalTripFuel + resFuel;
+        const minRequiredFuel = baseFuel * (1 + (contPct / 100));
+
+        document.getElementById("min_fuel").value = minRequiredFuel.toFixed(1) + " GAL";
+
+        let remFuel = minRequiredFuel - taxiGal;
+        legResults.forEach(res => {
+            remFuel -= res.estFuel;
+            const r = res.r;
+            r.querySelector(".t_hdg").textContent = String(res.tHdg).padStart(3, '0');
+            r.querySelector(".m_track").textContent = String(res.mTrack).padStart(3, '0');
+            r.querySelector(".m_hdg").textContent = String(res.mHdg).padStart(3, '0');
+            r.querySelector(".hw").textContent = Math.round(res.hw);
+            r.querySelector(".cw").textContent = Math.round(res.cw);
+            r.querySelector(".drift").textContent = Math.round(res.drift) + "°";
+            r.querySelector(".tas").textContent = res.tasRounded;
+            r.querySelector(".gs").textContent = res.gsRounded;
+            r.querySelector(".ete").textContent = res.eteRounded;
+            r.querySelector(".eta").textContent = res.etaStr;
+            r.querySelector(".ttlt").textContent = res.ttltRounded;
+            r.querySelector(".rem_dist").textContent = res.remainingDist;
+            r.querySelector(".est_fuel").textContent = res.estFuel.toFixed(1);
+            r.querySelector(".rem_fuel").textContent = Math.max(0, remFuel).toFixed(1);
+        });
+
+        const totalRoundedMin = Math.round(exactCumulativeMin);
+        document.getElementById("tot_ete").textContent = `${totalRoundedMin} min`;
+        document.getElementById("tot_dist").textContent = `${Math.round(totalDist)} NM`;
+        document.getElementById("tot_fuel").textContent = `${totalTripFuel.toFixed(1)} GAL`;
+
+        return { legResults, totalRoundedMin, totalDist: Math.round(totalDist), totalTripFuel };
+    }
+
+    function exportPlanJSON() {
+        const legs = [];
+        document.querySelectorAll("#navBody tr").forEach(r => {
+            legs.push({
+                pos: r.querySelector(".pos").value,
+                t_track: parseFloat(r.querySelector(".t_track").value) || 0,
+                mag_var: parseFloat(r.querySelector(".mag_var").value) || 0,
+                alt: parseFloat(r.querySelector(".alt").value) || 0,
+                w_dir: parseFloat(r.querySelector(".w_dir").value) || 0,
+                w_spd: parseFloat(r.querySelector(".w_spd").value) || 0,
+                ias: parseFloat(r.querySelector(".ias").value) || 0,
+                dist: parseFloat(r.querySelector(".dist").value) || 0
+            });
+        });
+
+        const planData = {
+            version: "1.0",
+            fecha: document.getElementById("fecha").value,
+            indicativo: document.getElementById("indicativo").value,
+            tipo: document.getElementById("tipo").value,
+            matricula: document.getElementById("matricula").value,
+            origen: document.getElementById("origen").value,
+            destino: document.getElementById("destino").value,
+            alternativo: document.getElementById("alternativo").value,
+            to_time: document.getElementById("to_time").value,
+            fuel_flow: parseFloat(document.getElementById("fuel_flow").value) || 0,
+            reserva_min: parseFloat(document.getElementById("reserva_min").value) || 0,
+            cont_pct: parseFloat(document.getElementById("cont_pct").value) || 0,
+            taxi_gal: parseFloat(document.getElementById("taxi_gal").value) || 0,
+            alt_gal: parseFloat(document.getElementById("alt_gal").value) || 0,
+            pic: document.getElementById("pic").value,
+            ocaso: document.getElementById("ocaso").value,
+            notas: document.getElementById("notas").value,
+            legs: legs
+        };
+
+        const orig = (planData.origen || "ORIGEN").toUpperCase();
+        const dest = (planData.destino || "DESTINO").toUpperCase();
+        const dateStr = planData.fecha || new Date().toISOString().slice(0, 10);
+        const filename = `PlanVuelo_${orig}_${dest}_${dateStr}.json`;
+
+        const blob = new Blob([JSON.stringify(planData, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function importPlanJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                populateForm(data);
+            } catch (err) {
+                alert("Error al leer el archivo. Asegúrate de seleccionar un archivo .json válido exportado desde esta aplicación.");
+            }
+            event.target.value = "";
+        };
+        reader.readAsText(file);
+    }
+
+    function populateForm(data) {
+        document.getElementById("fecha").value = data.fecha || "";
+        document.getElementById("indicativo").value = data.indicativo || "";
+        document.getElementById("tipo").value = data.tipo || "";
+        document.getElementById("matricula").value = data.matricula || "";
+        document.getElementById("origen").value = data.origen || "";
+        document.getElementById("destino").value = data.destino || "";
+        document.getElementById("alternativo").value = data.alternativo || "";
+        document.getElementById("to_time").value = data.to_time || "";
+        document.getElementById("fuel_flow").value = data.fuel_flow ?? "";
+        document.getElementById("reserva_min").value = data.reserva_min ?? "";
+        document.getElementById("cont_pct").value = data.cont_pct ?? "";
+        document.getElementById("taxi_gal").value = data.taxi_gal ?? "";
+        document.getElementById("alt_gal").value = data.alt_gal ?? "";
+        document.getElementById("pic").value = data.pic || "";
+        document.getElementById("ocaso").value = data.ocaso || "";
+        document.getElementById("notas").value = data.notas || "";
+
+        document.getElementById("navBody").innerHTML = "";
+        if (Array.isArray(data.legs) && data.legs.length > 0) {
+            data.legs.forEach(leg => addRow(leg));
+        } else {
+            calculateAll();
+        }
+    }
+
+    function prepareAndPrint() {
+        const calc = calculateAll();
+        
+        const rawDate = document.getElementById("fecha").value;
+        let formattedDate = rawDate;
+        if (rawDate && rawDate.includes("-")) {
+            const p = rawDate.split("-");
+            formattedDate = `${p[2]}/${p[1]}/${p[0]}`;
+        }
+
+        const origenVal = document.getElementById("origen").value.toUpperCase();
+        document.getElementById("p_fecha").textContent = formattedDate;
+        document.getElementById("p_indicativo").textContent = document.getElementById("indicativo").value.toUpperCase();
+        document.getElementById("p_tipo").textContent = document.getElementById("tipo").value.toUpperCase();
+        document.getElementById("p_matricula").textContent = document.getElementById("matricula").value.toUpperCase();
+        document.getElementById("p_origen").textContent = origenVal;
+        document.getElementById("p_destino").textContent = document.getElementById("destino").value.toUpperCase();
+        document.getElementById("p_alternativo").textContent = document.getElementById("alternativo").value.toUpperCase();
+        document.getElementById("p_pic").textContent = document.getElementById("pic").value;
+        document.getElementById("p_ocaso").textContent = document.getElementById("ocaso").value;
+        document.getElementById("p_notas").textContent = document.getElementById("notas").value;
+
+        const pBody = document.getElementById("p_navBody");
+        pBody.innerHTML = "";
+
+        const legs = calc.legResults;
+        const totalSlots = Math.max(9, legs.length);
+
+        const waypoints = [origenVal];
+        legs.forEach(l => waypoints.push(l.pos.toUpperCase()));
+
+        for (let i = 0; i < totalSlots; i++) {
+            const hasLeg = i < legs.length;
+            const leg = hasLeg ? legs[i] : null;
+            
+            const cursoStr = hasLeg ? String(leg.mTrack).padStart(3, '0') : "";
+            const rumboStr = hasLeg ? String(leg.mHdg).padStart(3, '0') : "";
+            const altStr = hasLeg ? leg.alt : "";
+            const iasStr = hasLeg ? leg.ias : "";
+            const tasStr = hasLeg ? leg.tasRounded : "";
+            const gsStr = hasLeg ? leg.gsRounded : "";
+            const eteStr = hasLeg ? leg.eteRounded : "";
+            const etaShort = (hasLeg && leg.etaStr) ? leg.etaStr.substring(0, 5) : "";
+            const distStr = hasLeg ? leg.dist : "";
+            const remDistStr = hasLeg ? leg.remainingDist : "";
+            const estFuelStr = hasLeg ? leg.estFuel.toFixed(1).replace('.', ',') : "";
+
+            const ptTop = waypoints[i] || "";
+            const ptBot = waypoints[i + 1] || "";
+
+            const tr1 = document.createElement("tr");
+            tr1.className = "fa4-subrow";
+            tr1.innerHTML = `
+                <td class="fa4-pt-cell ${i === 0 ? '' : 'fa4-no-top'}">${i === 0 ? ptTop : ''}</td>
+                <td rowspan="2" class="fa4-diag-cell">
+                    <svg class="fa4-diag-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                    </svg>
+                    <span class="fa4-curso">${cursoStr}</span>
+                    <span class="fa4-rumbo">${rumboStr}</span>
+                </td>
+                <td rowspan="2">${altStr}</td>
+                <td rowspan="2">${iasStr}</td>
+                <td rowspan="2">${tasStr}</td>
+                <td rowspan="2">${gsStr}</td>
+                <td rowspan="2">${eteStr}</td>
+                <td style="border-bottom: 1px solid #000;">${etaShort}</td>
+                <td rowspan="2">${distStr}</td>
+                <td rowspan="2">${remDistStr}</td>
+                <td rowspan="2">${estFuelStr}</td>
+                <td rowspan="2"></td>
+            `;
+            pBody.appendChild(tr1);
+
+            const tr2 = document.createElement("tr");
+            tr2.className = "fa4-subrow";
+            tr2.innerHTML = `
+                <td class="fa4-pt-cell ${i === totalSlots - 1 ? '' : 'fa4-no-bot'}">${ptBot}</td>
+                <td style="border-top: none;"></td>
+            `;
+            pBody.appendChild(tr2);
+        }
+
+        document.getElementById("p_tot_ete").textContent = legs.length > 0 ? calc.totalRoundedMin : "";
+        document.getElementById("p_tot_dist").textContent = legs.length > 0 ? calc.totalDist : "";
+        document.getElementById("p_tot_fuel").textContent = legs.length > 0 ? calc.totalTripFuel.toFixed(1).replace('.', ',') : "";
+
+        window.print();
+    }
+
+    function loadSample() {
+        populateForm(sampleData);
+    }
+
+    function clearAll() {
+        document.querySelectorAll(".container input").forEach(i => { if (!i.readOnly) i.value = ""; });
+        document.getElementById("notas").value = "";
+        document.getElementById("navBody").innerHTML = "";
+        calculateAll();
+    }
+
+    window.onload = clearAll;
+</script>
+
+</body>
+</html>
